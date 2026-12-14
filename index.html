@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Proposta para a Strikeout Paintball</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pine:#17261E;      /* texto e estrutura */
+    --moss:#4F5E55;      /* texto secundário */
+    --mist:#E9EDE8;      /* fundo lateral */
+    --rule:#CDD4CD;      /* linhas */
+    --paper:#FFFFFF;
+    --marker:#F2C230;    /* amarelo das marcações de trilho: só para o que está escolhido */
+    --ok:#2D6B45; --warn:#8A5A00; --bad:#A32A1E;
+    --ok-bg:#E2EEE5; --warn-bg:#F8EDCF; --bad-bg:#F6DEDA;
+    --f:"Archivo","Arial Narrow",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--f);font-size:17px;line-height:1.55;color:var(--pine);background:var(--paper);
+    font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+
+  /* ---------- estrutura ---------- */
+  .shell{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+  aside{background:var(--mist);border-right:1px solid var(--rule);padding:32px 22px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{font-variation-settings:"wdth" 75;font-weight:700;font-size:22px;line-height:1.1;margin:0 0 4px}
+  .brand-sub{color:var(--moss);font-size:14px;margin:0 0 28px}
+  .group{font-size:14px;color:var(--moss);margin:22px 0 6px;font-weight:600}
+  .toc{list-style:none;margin:0;padding:0}
+  .toc button{display:grid;grid-template-columns:26px 1fr;align-items:baseline;width:100%;text-align:left;border:0;background:none;
+    padding:5px 8px;border-radius:3px;font-size:15px;color:var(--moss)}
+  .toc button .num{font-variant-numeric:tabular-nums;font-size:13px}
+  .toc button.done{color:var(--pine)}
+  .toc button.cur{background:var(--marker);color:var(--pine);font-weight:600}
+  .toc button:disabled{opacity:.45;cursor:default}
+  .mobilebar{display:none}
+
+  main{display:flex;flex-direction:column;min-height:100vh}
+  .content{flex:1;width:100%;max-width:760px;padding:56px 48px 40px}
+  .foot{position:sticky;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--rule)}
+  .foot .in{max-width:760px;padding:14px 48px;display:flex;justify-content:space-between;gap:12px}
+
+  /* ---------- tipografia ---------- */
+  h1,h2{font-variation-settings:"wdth" 72;font-weight:750;letter-spacing:-.005em;margin:0}
+  h1{font-size:clamp(44px,6.4vw,76px);line-height:.98;margin-bottom:28px}
+  h2{font-size:clamp(32px,4vw,44px);line-height:1.04;margin-bottom:14px}
+  h3{font-size:18px;font-weight:650;margin:0 0 12px}
+  p{margin:0 0 14px;max-width:62ch}
+  .lead{font-size:20px;line-height:1.5}
+  .quiet{color:var(--moss)}
+  .small{font-size:14px}
+  .kind{display:inline-block;font-size:14px;font-weight:600;margin-bottom:14px;color:var(--moss)}
+  .kind b{background:var(--pine);color:#fff;padding:2px 8px;border-radius:2px;font-weight:600;margin-right:6px}
+  .kind.opt b{background:var(--mist);color:var(--pine);border:1px solid var(--rule)}
+
+  /* ---------- blocos ---------- */
+  .block{border-top:1px solid var(--rule);padding:22px 0 8px}
+  .block:first-of-type{margin-top:26px}
+  .btn{border:1.5px solid var(--pine);background:var(--pine);color:#fff;padding:11px 20px;border-radius:3px;font-weight:600}
+  .btn.line{background:transparent;color:var(--pine)}
+  .btn.sm{padding:6px 12px;font-size:14px}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  /* packs: tabela de três colunas, não cartões */
+  .packs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+  .packs button{border:0;border-right:1px solid var(--rule);background:var(--paper);text-align:left;padding:16px 16px 14px}
+  .packs button:last-child{border-right:0}
+  .packs button.on{background:var(--marker)}
+  .packs .nm{font-weight:650}
+  .packs .pr{font-variation-settings:"wdth" 72;font-size:40px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+  .packs .ds{font-size:14px;color:var(--moss)}
+  .packs button.on .ds{color:var(--pine)}
+
+  .stepper{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:3px}
+  .stepper button{border:0;background:none;width:42px;height:42px;font-size:20px}
+  .stepper output{min-width:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:18px}
+  .stepper.sm button{width:32px;height:32px;font-size:17px}
+  .stepper.sm output{min-width:30px;font-size:16px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{border:1px solid var(--rule);background:var(--paper);padding:6px 13px;border-radius:3px;font-size:15px}
+  .chips button.on{background:var(--marker);border-color:var(--marker);font-weight:600}
+
+  /* calendário */
+  .calhead{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+  .calhead b{min-width:150px;font-size:18px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:520px}
+  .cal .dw{font-size:13px;color:var(--moss);padding:4px 0;text-align:center}
+  .day{height:54px;border:1px solid var(--rule);background:var(--paper);border-radius:3px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:0;font-variant-numeric:tabular-nums;font-weight:600}
+  .day i{display:block;width:18px;height:3px;border-radius:2px;margin-top:5px;background:var(--ok)}
+  .day.few i{background:#C98A00}
+  .day.full{background:var(--mist);color:#97A097;cursor:not-allowed}
+  .day.full i{background:#B8BFB8}
+  .day.off{border-color:transparent;background:none;color:#B2B9B2;cursor:default}
+  .day.on{background:var(--marker);border-color:var(--pine)}
+  .legend{display:flex;gap:18px;font-size:13px;color:var(--moss);margin-top:10px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--ok)}
+  .legend .l2::before{background:#C98A00}.legend .l3::before{background:#B8BFB8}
+  .slots{display:flex;gap:6px;margin-top:6px}
+  .slots button{border:1px solid var(--rule);background:var(--paper);border-radius:3px;padding:9px 18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .slots button.on{background:var(--marker);border-color:var(--pine)}
+  .slots button:disabled{color:#A7AEA7;text-decoration:line-through;cursor:not-allowed}
+
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px}
+  label.f{display:block;font-size:14px;color:var(--moss);margin-bottom:4px}
+  input[type=text],input[type=tel],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);color:var(--pine)}
+  input:focus,textarea:focus{outline:2px solid var(--pine);outline-offset:-1px}
+  textarea{min-height:84px;resize:vertical}
+  .sum{display:flex;justify-content:space-between;align-items:baseline;max-width:560px;margin:20px 0 16px;padding-top:12px;border-top:2px solid var(--pine)}
+  .sum strong{font-variation-settings:"wdth" 72;font-size:34px;font-variant-numeric:tabular-nums}
+
+  /* depois de marcar */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px}
+  .screen{border:1px solid var(--rule);border-radius:6px;padding:18px}
+  .screen .head{font-size:13px;color:var(--moss);margin-bottom:10px}
+  .ok{font-weight:700;color:var(--ok)}
+  .aside-note{border-left:3px solid var(--marker);padding:2px 0 2px 14px;margin-top:22px}
+
+  /* agenda */
+  .agenda{border-top:2px solid var(--pine);margin-top:26px}
+  .ag{display:grid;grid-template-columns:70px 1fr auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+  .ag .wh{font-weight:700;font-variant-numeric:tabular-nums}
+  .dayhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0 8px;border-bottom:1px solid var(--rule)}
+  .week{border-top:1px solid var(--rule);max-width:560px}
+  .wk{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}
+  .day.shut{background:var(--mist);color:#97A097;text-decoration:line-through}
+  .day.shut i{background:transparent}
+  .ag.new{background:linear-gradient(90deg,var(--marker) 0 4px,transparent 4px);padding-left:14px}
+  .ag.moved{color:#98A098}
+  .ag .tag{font-size:13px;color:var(--moss)}
+
+  /* stock */
+  .ledger{border-top:2px solid var(--pine);max-width:560px}
+  .ledger .r{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+  .ledger .r.tot{font-weight:700;font-size:19px;border-bottom:0}
+  .gauge{height:10px;background:var(--mist);border-radius:2px;overflow:hidden;max-width:560px;margin:6px 0 12px}
+  .gauge i{display:block;height:100%}
+  .state{padding:11px 14px;border-radius:3px;font-weight:600;max-width:560px}
+  .state.ok{background:var(--ok-bg);color:var(--ok)}
+  .state.warn{background:var(--warn-bg);color:var(--warn)}
+  .state.bad{background:var(--bad-bg);color:var(--bad)}
+
+  /* opções */
+  .optwrap{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;margin-top:24px;align-items:start}
+  .opts{border-top:1px solid var(--rule)}
+  .opts button{display:grid;grid-template-columns:22px 1fr;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);
+    background:var(--paper);padding:14px 10px}
+  .opts button .mk{width:18px;height:18px;border:1.5px solid var(--pine);border-radius:50%;margin-top:3px}
+  .opts.multi button .mk{border-radius:3px}
+  .opts button.on{background:var(--marker)}
+  .opts button.on .mk{background:var(--pine);box-shadow:inset 0 0 0 3px var(--marker)}
+  .opts .t{font-weight:650;display:block}
+  .opts .d{font-size:15px;color:var(--moss)}
+  .opts button.on .d{color:var(--pine)}
+  .opts .keep{font-size:13px;font-weight:500;color:var(--moss);margin-left:6px}
+  .pv{background:var(--mist);border-radius:6px;padding:18px;font-size:15px;position:sticky;top:24px}
+  .pv .head{font-size:13px;color:var(--moss);margin-bottom:10px}
+  .bubble{background:#D9F2CF;border-radius:10px 10px 2px 10px;padding:10px 12px;white-space:pre-line}
+  .langs{display:flex;gap:4px;margin-bottom:10px}
+  .langs span{font-size:12px;font-weight:600;border:1px solid var(--moss);border-radius:2px;padding:1px 6px}
+  .langs span.on{background:var(--pine);color:#fff;border-color:var(--pine)}
+  .sig{border:1px dashed var(--moss);border-radius:4px;height:60px;margin:10px 0;display:flex;align-items:center;justify-content:center;color:var(--moss);font-style:italic}
+  .mini{display:flex;gap:6px;margin-top:10px}
+  .mini span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:2px;border:1px solid var(--pine)}
+  .mini span:first-child{background:var(--pine);color:#fff}
+
+  /* intro */
+  .intro{position:relative}
+  .contours{position:absolute;right:-48px;top:-56px;width:min(520px,70%);opacity:.9;pointer-events:none;z-index:-1}
+  .contours path{fill:none;stroke:var(--pine);stroke-width:1;opacity:.16}
+  .contours path.hi{stroke:var(--marker);stroke-width:2.2;opacity:1}
+  .pillars{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:34px 0 26px;border-top:2px solid var(--pine);padding-top:18px}
+  .pillars h3{font-variation-settings:"wdth" 80;font-size:22px;margin-bottom:6px}
+
+  /* resumo */
+  .summary h3{margin-top:26px}
+  .summary ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+  .summary li{padding:10px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:220px 1fr;gap:16px}
+  .summary li.one{grid-template-columns:1fr}
+  .summary .qt{display:block;color:var(--moss);font-style:italic;margin-top:2px}
+
+  .hide{display:none!important}
+
+  @media (max-width:900px){
+    .shell{grid-template-columns:1fr}
+    aside{display:none}
+    .mobilebar{display:block;background:var(--mist);border-bottom:1px solid var(--rule);padding:12px 20px;font-size:14px;position:sticky;top:0;z-index:5}
+    .mobilebar .bar{height:3px;background:var(--rule);margin-top:8px}
+    .mobilebar .bar i{display:block;height:100%;background:var(--pine)}
+    .content{padding:32px 20px 28px}
+    .foot .in{padding:12px 20px}
+    .two,.optwrap,.pillars{grid-template-columns:1fr}
+    .pv{position:static}
+    .contours{right:-40px;top:-40px;width:80%}
+  }
+  @media (max-width:560px){
+    .packs{grid-template-columns:1fr}
+    .packs button{border-right:0;border-bottom:1px solid var(--rule)}
+    .packs button:last-child{border-bottom:0}
+    .fields{grid-template-columns:1fr}
+    .ag{grid-template-columns:56px 1fr}
+    .ag .tag:last-child:empty{display:none}
+    .wk{grid-template-columns:1fr}
+    .summary li{grid-template-columns:1fr;gap:2px}
+    .day{height:46px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .contours.draw path{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.8s cubic-bezier(.3,.6,.2,1) forwards}
+    @keyframes draw{to{stroke-dashoffset:0}}
+  }
+  @media print{aside,.mobilebar,.foot,.noprint,.contours{display:none!important}.shell{display:block}.content{padding:0}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <p class="brand">Strikeout Paintball</p>
+    <p class="brand-sub">Proposta de marcações e stock. Rascunho para conversarmos.</p>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <div class="mobilebar" id="mbar"></div>
+    <div class="content" id="app"></div>
+    <div class="foot"><div class="in">
+      <button class="btn line" id="back">Voltar</button>
+      <button class="btn" id="next">Seguinte</button>
+    </div></div>
+  </main>
+</div>
+
+<script>
+/* ---------- dados ---------- */
+const PACKS = [
+  {id:'rookie',   name:'Rookie',    price:15, balls:100},
+  {id:'warrior',  name:'Warrior',   price:19, balls:200},
+  {id:'commander',name:'Commander', price:24, balls:400},
+];
+const TODAY = new Date(2026,11,14);
+const CLOSED = ['2026-12-24','2026-12-25','2026-12-31','2027-01-01'];
+const BOOKINGS = [
+  {id:1,date:'2026-12-19',time:'10:00',who:'Despedida de solteiro do Rui',players:10,pack:'warrior'},
+  {id:2,date:'2026-12-19',time:'15:00',who:'Aniversário do Tomás',players:12,pack:'rookie'},
+  {id:3,date:'2026-12-20',time:'10:00',who:'Teambuilding de uma empresa da Covilhã',players:11,pack:'commander'},
+  {id:4,date:'2026-12-27',time:'10:00',who:'Grupo de amigos da Marta',players:9,pack:'warrior'},
+];
+const BOX = 2000;
+const DOW = ['dom','seg','ter','qua','qui','sex','sáb'];
+const DOW_LONG = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+const S = {
+  step:0,
+  pack:'warrior', players:10, group:'Amigos', name:'', phone:'',
+  calMonth:11, calYear:2026, date:null, time:null,
+  booked:false, rain:[], closed:[...CLOSED],
+  week:{0:['10:00','15:00'],1:['15:00'],2:['15:00'],3:['15:00'],4:['15:00'],5:['15:00','17:30'],6:['10:00','15:00']},
+  boxes:8,
+  eq:{marcadores:{label:'Marcadores',total:14,ok:13}, mascaras:{label:'Máscaras',total:14,ok:12}, coletes:{label:'Coletes',total:14,ok:14}},
+  choices:{}, notes:{}, bigNote:''
+};
+
+const $ = s => document.querySelector(s);
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const fmtShort = s => { const d=parse(s); return DOW[d.getDay()]+'. '+d.getDate()+'/'+(d.getMonth()+1); };
+const fmtLong = s => { const d=parse(s); return DOW_LONG[d.getDay()]+', '+d.getDate()+' de '+MONTHS[d.getMonth()]; };
+const n = x => x.toLocaleString('pt-PT');
+const pack = id => PACKS.find(p=>p.id===id);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function slotsFor(ds){
+  const d = parse(ds);
+  if (d <= TODAY || S.closed.includes(ds) || S.rain.includes(ds)) return null;
+  const sl = S.week[d.getDay()];
+  return sl.length ? [...sl].sort() : null;
+}
+const SLOT_OPTS = ['10:00','12:30','15:00','17:30'];
+const cap = s => s[0].toUpperCase()+s.slice(1);
+function allBookings(){
+  const list = BOOKINGS.map(b=>({...b}));
+  if (S.booked) list.push({id:99,date:S.date,time:S.time,who:(S.name||'Novo grupo')+', '+S.group.toLowerCase(),players:S.players,pack:S.pack,isNew:true});
+  return list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+}
+const isTaken = (ds,t) => allBookings().some(b=>b.date===ds && b.time===t);
+const maxPlayers = () => Math.min(12, ...Object.values(S.eq).map(e=>e.ok));
+
+/* ---------- opções ---------- */
+const MODULES = [
+  {key:'idiomas', title:'Línguas do site',
+   intro:'O site está só em português. Na Serra aparece muita gente de Espanha e de fora, mas não sabemos se esses grupos chegam até ti.',
+   opts:[
+     {v:'pt', t:'Só português', d:'Quem marca contigo fala português.', keep:true},
+     {v:'pt-en', t:'Português e inglês', d:'Um botão no topo do site para mudar de língua.'},
+     {v:'pt-en-es', t:'Português, inglês e espanhol', d:'Para apanhar também quem vem de Espanha.'},
+   ]},
+  {key:'pagamento', title:'Pagamento',
+   intro:'Hoje ninguém paga nada antes de aparecer. Se nunca tiveste grupos a faltar, provavelmente não vale a pena mexer nisto.',
+   opts:[
+     {v:'nada', t:'Pagam no dia', d:'Nada muda para o cliente.', keep:true},
+     {v:'sinal', t:'Sinal ao marcar', d:'Por exemplo 5 € por pessoa por MB WAY. O resto paga-se no campo.'},
+     {v:'tudo', t:'Pagam tudo online', d:'MB WAY ou referência Multibanco. Chegam e é só jogar.'},
+   ]},
+  {key:'confirmacao', title:'Quem confirma as marcações',
+   intro:'Há quem prefira ver cada grupo antes de dizer que sim, e há quem prefira que a marcação entre logo.',
+   opts:[
+     {v:'eu', t:'Eu aprovo cada uma', d:'O pedido chega-te e só fica marcado quando carregas em aceitar.'},
+     {v:'auto', t:'Entra logo se houver vaga', d:'Ficas a saber na hora, sem teres de fazer nada.'},
+   ]},
+  {key:'contacto', title:'Falar com os clientes',
+   intro:'Pelo site, parece que tratas tudo pelo WhatsApp, e se calhar é por isso que os grupos voltam. A ideia não é tirar-te isso.',
+   opts:[
+     {v:'whats', t:'Continua pelo meu WhatsApp', d:'O cliente escolhe tudo no site e a mensagem chega-te já preenchida. Respondes como sempre.', keep:true},
+     {v:'auto', t:'Mensagens automáticas', d:'Confirmação na hora e lembrete na véspera, com a morada e o que trazer vestido.'},
+     {v:'ambos', t:'As duas coisas', d:'O teu WhatsApp para falar, as mensagens automáticas para os lembretes.'},
+   ]},
+  {key:'termo', title:'Termo de responsabilidade',
+   intro:'Imaginamos que hoje seja em papel, no campo, antes de começar o jogo.',
+   opts:[
+     {v:'papel', t:'Fica em papel', d:'Se funciona, funciona.', keep:true},
+     {v:'digital', t:'Cada um assina no telemóvel antes de chegar', d:'Recebem um link e assinam. Os menores precisam da autorização dos pais. Fica tudo guardado.'},
+   ]},
+  {key:'extras', title:'Extras', multi:true,
+   intro:'Coisas que trazem algum dinheiro a mais sem darem trabalho. Podes escolher mais do que uma, ou nenhuma.',
+   opts:[
+     {v:'bolas', t:'Bolas extra ao marcar', d:'Por exemplo mais 100 bolas por pessoa, ao preço que definires.'},
+     {v:'vales', t:'Vales de oferta', d:'Para o Natal e aniversários. Compram no site e oferecem a alguém.'},
+     {v:'nada', t:'Nada disto por agora', d:'', keep:true},
+   ]},
+  {key:'cancelamentos', title:'Desistências',
+   intro:'No site não há nada escrito sobre o que acontece quando um grupo desiste à última hora.',
+   opts:[
+     {v:'nada', t:'Não preciso disso', d:'Resolvo caso a caso.', keep:true},
+     {v:'48h', t:'Uma regra simples', d:'Podem desmarcar ou mudar de dia até 48 horas antes.'},
+     {v:'depois', t:'Falamos disto depois', d:''},
+   ]},
+];
+
+const STEPS = [
+  {id:'intro', label:'A ideia', group:'Início'},
+  {id:'reserva', label:'Marcar no site', group:'O que propomos'},
+  {id:'feito', label:'Depois de marcar', group:'O que propomos'},
+  {id:'painel', label:'A tua agenda', group:'O que propomos'},
+  {id:'horarios', label:'Os teus horários', group:'O que propomos'},
+  {id:'stock', label:'Stock', group:'O que propomos'},
+  {id:'ponte', label:'Antes das opções', group:'Opções'},
+  ...MODULES.map(m=>({id:'mod', mod:m, label:m.title, group:'Opções'})),
+  {id:'pergunta', label:'Uma pergunta', group:'Para acabar'},
+  {id:'resumo', label:'Resumo', group:'Para acabar'},
+];
+
+/* ---------- navegação lateral ---------- */
+function renderToc(){
+  let html='', g='';
+  STEPS.forEach((s,i)=>{
+    if (s.group!==g){ if(g) html+='</ol>'; g=s.group; html+=`<p class="group">${g}</p><ol class="toc">`; }
+    const locked = i>1 && !S.booked;
+    html+=`<li><button data-go="${i}" class="${i===S.step?'cur':i<S.step?'done':''}" ${locked?'disabled':''}><span class="num">${i+1}</span><span>${s.label}</span></button></li>`;
+  });
+  $('#toc').innerHTML = html+'</ol>';
+  $('#mbar').innerHTML = `Passo ${S.step+1} de ${STEPS.length}: ${STEPS[S.step].label}<div class="bar"><i style="width:${(S.step+1)/STEPS.length*100}%"></i></div>`;
+}
+
+/* ---------- vistas ---------- */
+const V = {
+  intro:()=>`
+    <div class="intro">
+      <svg class="contours ${S.drawn?'':'draw'}" id="contours" viewBox="0 0 520 520" aria-hidden="true"></svg>
+      <h1>Uma forma mais simples de gerir as marcações e o stock da Strikeout</h1>
+      <p class="lead">Somos dois amigos e estivemos a ver o vosso site e a forma como as marcações funcionam hoje: WhatsApp, telefone, Instagram. Achamos que dava para te poupar bastante tempo, e montámos isto para mostrar como.</p>
+      <div class="pillars">
+        <div><h3>Marcações com calendário próprio</h3><p class="quiet">O cliente escolhe o pack, vê os dias e horas livres e marca sozinho. Tu recebes o aviso com tudo, e mudas os horários quando quiseres.</p></div>
+        <div><h3>Controlo de stock</h3><p class="quiet">Bolas e material contados, ligados às marcações, com aviso quando é preciso encomendar.</p></div>
+      </div>
+      <p>Estas duas coisas são o que propomos e estão aqui a funcionar. Podes mexer à vontade, não estragas nada.</p>
+      <p>Depois vêm algumas opções que dependem de como gostas de trabalhar. Todas têm a hipótese de ficar como está hoje.</p>
+      <p class="quiet">Demora uns cinco minutos. No fim fica um resumo do que escolheste.</p>
+    </div>`,
+
+  reserva:()=>{
+    const p = pack(S.pack), mx = maxPlayers();
+    if (S.players>mx) S.players = Math.max(8,mx);
+    return `
+    <span class="kind"><b>Propomos</b>Marcações</span>
+    <h2>As marcações passam a fazer-se no site</h2>
+    <p class="quiet">Isto é o que o teu cliente veria. Experimenta marcar como se fosses um grupo. Os packs e os preços são os do vosso site.</p>
+
+    <section class="block">
+      <h3>Pack</h3>
+      <div class="packs" role="radiogroup" aria-label="Pack">
+        ${PACKS.map(x=>`<button role="radio" aria-checked="${x.id===S.pack}" class="${x.id===S.pack?'on':''}" data-pack="${x.id}">
+          <div class="nm">${x.name}</div><div class="pr">${x.price} €</div><div class="ds">por pessoa, ${x.balls} bolas</div>
+        </button>`).join('')}
+      </div>
+      <p class="small quiet" style="margin-top:10px">Marcador, máscara, colete, ar ilimitado e seguro incluídos.</p>
+      <p class="aside-note small">Hoje, seja qual for o pack, o botão leva ao mesmo WhatsApp e o pack tem de ser combinado na conversa. Aqui o pack escolhido segue com a marcação: sabes logo quantas bolas preparar e quanto vais receber.</p>
+    </section>
+
+    <section class="block">
+      <h3>Jogadores</h3>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div class="stepper"><button data-pl="-1" aria-label="Menos um">−</button><output>${S.players}</output><button data-pl="1" aria-label="Mais um">+</button></div>
+        <span class="small quiet">Entre 8 e ${mx} por sessão. Grupos maiores jogam por turnos.</span>
+      </div>
+      <label class="f" style="margin-top:16px">Tipo de grupo</label>
+      <div class="chips">${['Amigos','Aniversário','Despedida','Empresa','Outro'].map(g=>`<button class="${S.group===g?'on':''}" data-group="${g}">${g}</button>`).join('')}</div>
+    </section>
+
+    <section class="block">
+      <h3>Dia e hora</h3>
+      ${calendar()}
+      <div style="margin-top:18px">${slotsHtml()}</div>
+    </section>
+
+    <section class="block">
+      <h3>Contacto</h3>
+      <div class="fields">
+        <div><label class="f" for="name">Nome</label><input type="text" id="name" value="${esc(S.name)}" placeholder="João Silva"></div>
+        <div><label class="f" for="phone">Telemóvel</label><input type="tel" id="phone" value="${esc(S.phone)}" placeholder="912 345 678"></div>
+      </div>
+      <div class="sum"><span>${S.players} jogadores, pack ${p.name}</span><strong>${S.players*p.price} €</strong></div>
+      <button class="btn" id="doBook" ${S.date&&S.time?'':'disabled'}>${S.date&&S.time?'Marcar '+fmtShort(S.date)+' às '+S.time:'Escolhe um dia e uma hora'}</button>
+    </section>`;
+  },
+
+  feito:()=>{
+    const p = pack(S.pack);
+    return `
+    <span class="kind"><b>Propomos</b>Marcações</span>
+    <h2>O que acontece depois de marcar</h2>
+    <div class="two">
+      <div>
+        <p class="small quiet">O cliente vê isto</p>
+        <div class="screen">
+          <p class="ok" style="margin-bottom:8px">Marcação feita</p>
+          <p style="margin:0"><b>${p.name}, ${S.players} jogadores</b><br>${fmtLong(S.date)}, às ${S.time}<br>Cortes do Meio, Covilhã</p>
+          <p class="small quiet" style="margin:12px 0 0">Traz roupa que possa sujar e calçado confortável. Se chover muito, avisamos e escolhes outro dia.</p>
+        </div>
+      </div>
+      <div>
+        <p class="small quiet">Tu recebes isto no telemóvel</p>
+        <div class="screen">
+          <p style="margin:0 0 6px"><b>Nova marcação</b></p>
+          <p style="margin:0">${esc(S.name||'Novo grupo')}, ${S.group.toLowerCase()}<br>${p.name}, ${S.players} jogadores, ${S.players*p.price} €<br>${fmtShort(S.date)} às ${S.time}</p>
+        </div>
+      </div>
+    </div>
+    <p class="aside-note">A partir daqui, este horário deixa de aparecer a outros clientes. Não há marcações em duplicado.</p>`;
+  },
+
+  painel:()=>{
+    const days = {};
+    allBookings().forEach(b=>(days[b.date]=days[b.date]||[]).push(b));
+    return `
+    <span class="kind"><b>Propomos</b>Agenda</span>
+    <h2>Todas as marcações num só sítio</h2>
+    <p class="quiet">A que acabaste de fazer está marcada a amarelo. As outras foram inventadas para a demonstração.</p>
+    <div class="agenda">
+      ${Object.entries(days).map(([ds,list])=>{const r=S.rain.includes(ds);return `
+      <div class="dayhead"><b>${cap(fmtLong(ds))}</b>${r
+        ? '<span class="tag">Fechado por chuva</span>'
+        : `<button class="btn line sm" data-rain="${ds}">Chove? Fechar o dia</button>`}</div>
+      ${list.map(b=>{const p=pack(b.pack);return `
+      <div class="ag ${b.isNew?'new':''} ${r?'moved':''}">
+        <div class="wh">${b.time}</div>
+        <div>${esc(b.who)}<div class="tag">${b.players} jogadores, pack ${p.name}, ${b.players*p.price} €</div></div>
+        <span class="tag">${r?'Avisado para escolher outro dia':''}</span>
+      </div>`}).join('')}`}).join('')}
+    </div>
+    <p class="aside-note">Quando o tempo não deixa jogar, fechas o dia inteiro. Todos os grupos desse dia recebem uma mensagem para escolher outra data, e o dia deixa de aparecer aos clientes no calendário.</p>`;
+  },
+
+  horarios:()=>`
+    <span class="kind"><b>Propomos</b>Horários</span>
+    <h2>Os horários mudam quando tu quiseres</h2>
+    <p class="quiet">Defines as horas de cada dia da semana e fechas os dias em que não há jogo. Os clientes só veem o que estiver aberto, e mudas isto a qualquer momento, do telemóvel.</p>
+    <section class="block">
+      <h3>Semana normal</h3>
+      <p class="small quiet">Carrega numa hora para a abrir ou fechar.</p>
+      <div class="week">${[1,2,3,4,5,6,0].map(w=>`
+        <div class="wk"><span>${cap(DOW_LONG[w])}</span><div class="chips">${SLOT_OPTS.map(t=>`<button class="${S.week[w].includes(t)?'on':''}" data-wk="${w}" data-slot="${t}" aria-pressed="${S.week[w].includes(t)}">${t}</button>`).join('')}</div></div>`).join('')}
+      </div>
+    </section>
+    <section class="block">
+      <h3>Dias fechados</h3>
+      <p class="small quiet">Férias, feriados, dias de chuva. Carrega num dia para o fechar ou voltar a abrir.</p>
+      ${calendar(true)}
+    </section>`,
+
+  stock:()=>{
+    const used = allBookings().reduce((a,b)=>a+b.players*pack(b.pack).balls,0);
+    const have = S.boxes*BOX, left = have-used;
+    const lvl = left<3000?'bad':left<6000?'warn':'ok';
+    const msg = lvl==='bad' ? `Não chegam para as marcações que tens. Convém encomendar já, umas ${Math.ceil((6000-left)/BOX)} caixas.`
+              : lvl==='warn' ? 'Chegam, mas à justa. Se entrar mais algum grupo, é melhor encomendar.'
+              : 'Chegam bem para as próximas marcações.';
+    const mx = maxPlayers();
+    return `
+    <span class="kind"><b>Propomos</b>Stock</span>
+    <h2>Bolas e material, sempre contados</h2>
+    <p class="quiet">Cada marcação já diz quantas bolas vai gastar, por isso a conta faz-se sozinha. Os números são de exemplo.</p>
+
+    <section class="block">
+      <h3>Bolas</h3>
+      <div class="ledger">
+        <div class="r"><span>Caixas em armazém, de ${n(BOX)}</span><div class="stepper sm"><button data-box="-1" aria-label="Menos uma caixa">−</button><output>${S.boxes}</output><button data-box="1" aria-label="Mais uma caixa">+</button></div></div>
+        <div class="r"><span>Bolas em armazém</span><span>${n(have)}</span></div>
+        <div class="r"><span>Vão gastar-se nas marcações</span><span>−${n(used)}</span></div>
+        <div class="r tot"><span>Sobram</span><span>${n(Math.max(left,0))}${left<0?` (faltam ${n(-left)})`:''}</span></div>
+      </div>
+      <div class="gauge"><i style="width:${Math.max(0,Math.min(100,left/Math.max(have,1)*100))}%;background:var(--${lvl})"></i></div>
+      <div class="state ${lvl}">${msg}</div>
+      <p class="small quiet" style="margin-top:10px">Experimenta tirar caixas. Se um dia for fechado por chuva, as bolas desse dia continuam a contar, porque os grupos vão jogar noutra data.</p>
+    </section>
+
+    <section class="block">
+      <h3>Material pronto a usar</h3>
+      <div class="ledger">
+        ${Object.entries(S.eq).map(([k,e])=>`
+        <div class="r"><span>${e.label} <span class="small quiet">de ${e.total}</span></span>
+          <div class="stepper sm"><button data-eq="${k}" data-d="-1" aria-label="Menos">−</button><output>${e.ok}</output><button data-eq="${k}" data-d="1" aria-label="Mais">+</button></div></div>`).join('')}
+      </div>
+      <div class="state ${mx<12?'warn':'ok'}" style="margin-top:12px">${mx<12
+        ? `Com o material pronto só dá para ${mx} jogadores por sessão. O site deixa de aceitar grupos maiores até o resto estar arranjado.`
+        : 'Material todo pronto. Dá para grupos de 12.'}</div>
+      <p class="small quiet" style="margin-top:10px">Se uma máscara fica com o visor riscado, tiras uma aqui. Quando estiver arranjada, voltas a pôr.</p>
+    </section>`;
+  },
+
+  ponte:()=>`
+    <span class="kind opt"><b>Opções</b></span>
+    <h2>Até aqui, o que propomos. Agora, as opções.</h2>
+    <p class="lead">São coisas que dependem de como gostas de trabalhar, por isso não há respostas certas.</p>
+    <p>Em cada uma há uma opção que deixa tudo como está hoje. Se for essa a que faz sentido, ótimo: também nos ajuda a perceber o que não mexer. E há sempre um espaço para escreveres o que quiseres.</p>`,
+
+  mod:(st)=>{
+    const m = st.mod, i = MODULES.indexOf(m);
+    const cur = S.choices[m.key] || (m.multi?[]:null);
+    return `
+    <span class="kind opt"><b>Opção ${i+1} de ${MODULES.length}</b>${m.multi?'Podes escolher várias':''}</span>
+    <h2>${m.title}</h2>
+    <p class="lead">${m.intro}</p>
+    <div class="optwrap">
+      <div class="opts ${m.multi?'multi':''}" role="${m.multi?'group':'radiogroup'}">${m.opts.map(o=>{const on = m.multi?cur.includes(o.v):cur===o.v;return `
+        <button class="${on?'on':''}" data-opt="${o.v}" role="${m.multi?'checkbox':'radio'}" aria-checked="${on}">
+          <span class="mk"></span>
+          <span><span class="t">${o.t}${o.keep?'<span class="keep">fica como está hoje</span>':''}</span>${o.d?`<span class="d">${o.d}</span>`:''}</span>
+        </button>`}).join('')}</div>
+      <div class="pv"><div class="head">Como ficaria</div>${preview(m.key,cur)}</div>
+    </div>
+    <label class="f" for="note" style="margin-top:26px">Queres acrescentar alguma coisa?</label>
+    <textarea id="note" data-note="${m.key}" placeholder="Opcional">${esc(S.notes[m.key]||'')}</textarea>`;
+  },
+
+  pergunta:()=>`
+    <h2>O que é que hoje te faz perder mais tempo?</h2>
+    <p class="lead">Com as marcações, com o material, com o que for. É a pergunta que mais nos interessa.</p>
+    <textarea id="bigNote" style="min-height:170px;margin-top:10px" placeholder="Grupos que desmarcam, mensagens a toda a hora, contas do material…">${esc(S.bigNote)}</textarea>
+    <p class="quiet" style="margin-top:12px">Se não te apetecer escrever, falamos disto pessoalmente.</p>`,
+
+  resumo:()=>`
+    <h2>O que escolheste</h2>
+    <p class="quiet">Nada disto é final. Serve para percebermos por onde começar e o que deixar de fora.</p>
+    <div class="summary">
+      <h3>O que propomos</h3>
+      <ul>
+        <li class="one">Marcações pelo site, com calendário próprio e horários reais</li>
+        <li class="one">Agenda no telemóvel, com fecho de dias por chuva</li>
+        <li class="one">Horários e dias fechados que mudas quando quiseres</li>
+        <li class="one">Controlo de bolas e material, ligado às marcações</li>
+      </ul>
+      <h3>Opções</h3>
+      <ul>${MODULES.map(m=>`<li><b>${m.title}</b><span>${choiceText(m)}${S.notes[m.key]?`<span class="qt">“${esc(S.notes[m.key])}”</span>`:''}</span></li>`).join('')}</ul>
+      ${S.bigNote?`<h3>O que te faz perder mais tempo</h3><p class="quiet"><i>“${esc(S.bigNote)}”</i></p>`:''}
+    </div>
+    <div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:26px">
+      <button class="btn" id="copy">Copiar resumo</button>
+      <button class="btn line" id="print">Guardar em PDF</button>
+    </div>
+    <p style="margin-top:28px">Obrigado pelo tempo. Com isto preparamos uma proposta só com o que faz sentido para ti.</p>`,
+};
+
+function choiceText(m){
+  const c = S.choices[m.key];
+  if (m.multi){ if (!c || !c.length) return '<span class="quiet">Sem resposta</span>'; return c.map(v=>m.opts.find(o=>o.v===v).t).join(', '); }
+  if (!c) return '<span class="quiet">Sem resposta</span>';
+  return m.opts.find(o=>o.v===c).t;
+}
+
+function calendar(edit){
+  const y=S.calYear, mo=S.calMonth, first=new Date(y,mo,1), days=new Date(y,mo+1,0).getDate(), off=(first.getDay()+6)%7;
+  let c = ['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<div class="dw">${d}</div>`).join('');
+  for(let i=0;i<off;i++) c+='<div></div>';
+  for(let d=1; d<=days; d++){
+    const ds=iso(new Date(y,mo,d)), sl=slotsFor(ds);
+    if (edit){
+      if (parse(ds)<=TODAY){ c+=`<button class="day off" disabled>${d}</button>`; continue; }
+      const open = !!sl;
+      c+=`<button class="day ${open?'free':'shut'}" data-close="${ds}" aria-pressed="${!open}" aria-label="${d}, ${open?'aberto':'fechado'}">${d}<i></i></button>`;
+      continue;
+    }
+    if (!sl){ c+=`<button class="day off" disabled aria-label="${d}, fechado">${d}</button>`; continue; }
+    const free=sl.filter(t=>!isTaken(ds,t)).length, cls=free===0?'full':free<sl.length?'few':'free';
+    const lab=free===0?'cheio':free<sl.length?'uma vaga':'livre';
+    c+=`<button class="day ${cls} ${S.date===ds?'on':''}" data-day="${ds}" ${free===0?'disabled':''} aria-label="${d}, ${lab}">${d}<i></i></button>`;
+  }
+  const canPrev = !(y===2026 && mo===11);
+  return `<div class="calhead">
+      <button class="btn line sm" data-cal="-1" ${canPrev?'':'disabled'} aria-label="Mês anterior">‹</button>
+      <b>${MONTHS[mo][0].toUpperCase()+MONTHS[mo].slice(1)} ${y}</b>
+      <button class="btn line sm" data-cal="1" aria-label="Mês seguinte">›</button>
+    </div><div class="cal">${c}</div>
+    ${edit?'<div class="legend"><span>Aberto</span><span class="l3">Fechado</span></div>':'<div class="legend"><span>Livre</span><span class="l2">Uma vaga</span><span class="l3">Cheio</span></div>'}`;
+}
+function slotsHtml(){
+  if (!S.date) return '<p class="quiet small" style="margin:0">Escolhe um dia para veres as horas livres.</p>';
+  const L = fmtLong(S.date);
+  return `<p style="margin:0"><b>${L[0].toUpperCase()+L.slice(1)}</b></p><div class="slots">${
+    slotsFor(S.date).map(t=>`<button class="${S.time===t?'on':''}" data-time="${t}" ${isTaken(S.date,t)?'disabled':''}>${t}</button>`).join('')}</div>`;
+}
+
+function preview(key,cur){
+  const p = pack(S.pack), pl = S.players;
+  switch(key){
+    case 'idiomas': {
+      const L = cur==='pt-en'?['PT','EN']:cur==='pt-en-es'?['PT','EN','ES']:['PT'];
+      return `<div class="langs">${L.map((l,i)=>`<span class="${i===0?'on':''}">${l}</span>`).join('')}</div>
+        <b>Pack ${p.name}</b>, ${p.price} € por pessoa
+        ${L.includes('EN')?`<br><span class="quiet">${p.price} € per person, ${p.balls} paintballs</span>`:''}
+        ${L.includes('ES')?`<br><span class="quiet">${p.price} € por persona, ${p.balls} bolas</span>`:''}`;
+    }
+    case 'pagamento':
+      if (cur==='sinal') return `<b>Total ${pl*p.price} €</b><br>Agora, por MB WAY: ${pl*5} €<br>No campo: ${pl*p.price-pl*5} €<p class="small quiet" style="margin:10px 0 0">Se faltarem sem avisar, o sinal fica para o campo.</p>`;
+      if (cur==='tudo') return `<b>Total ${pl*p.price} €</b><br>MB WAY ou referência Multibanco.<p class="small quiet" style="margin:10px 0 0">Chegam ao campo e é só jogar.</p>`;
+      return `<b>Total ${pl*p.price} €</b><br><span class="quiet">Pago no campo, no dia.</span>`;
+    case 'confirmacao':
+      if (cur==='eu') return `<b>Pedido novo</b><br>${pl} jogadores, ${p.name}, sáb. às 10:00<div class="mini"><span>Aceitar</span><span>Recusar</span></div><p class="small quiet" style="margin:10px 0 0">O cliente vê “pedido enviado, aguarda confirmação”.</p>`;
+      if (cur==='auto') return `<span class="ok">Marcação feita</span><p class="small quiet" style="margin:8px 0 0">O cliente fica logo com a certeza. Tu recebes o aviso.</p>`;
+      return '<span class="quiet">Escolhe uma opção para veres.</span>';
+    case 'contacto': {
+      const wa = `<div class="bubble">Olá! Queria marcar paintball.\nPack ${p.name}, ${pl} pessoas\nSábado, 19/12, às 15:00\nNome: João Silva</div><p class="small quiet" style="margin:8px 0 0">Chega-te assim ao WhatsApp, já com tudo.</p>`;
+      const au = `<p style="margin:12px 0 0"><b>Lembrete</b><br>Amanhã às 15:00 tens paintball em Cortes do Meio. Traz roupa que possa sujar.</p><p class="small quiet" style="margin:6px 0 0">Enviado sozinho na véspera.</p>`;
+      if (cur==='whats') return wa; if (cur==='auto') return au; if (cur==='ambos') return wa+au;
+      return '<span class="quiet">Escolhe uma opção para veres.</span>';
+    }
+    case 'termo':
+      if (cur==='digital') return `<b>Termo de responsabilidade</b><br><span class="quiet">Sábado, 19/12</span><div class="sig">assina aqui com o dedo</div><span class="small quiet">8 de ${pl} já assinaram</span>`;
+      return '<span class="quiet">Papel no campo, antes de começar.</span>';
+    case 'extras': {
+      if (!cur.length || cur.includes('nada')) return '<span class="quiet">O cliente escolhe o pack e pronto.</span>';
+      let h='';
+      if (cur.includes('bolas')) h+=`<b>Queres mais bolas?</b><br><span class="quiet">Mais 100 por pessoa</span>`;
+      if (cur.includes('vales')) h+=`${h?'<br><br>':''}<b>Oferecer paintball</b><br><span class="quiet">Vale para ${pl} pessoas, pack ${p.name}, válido seis meses</span>`;
+      return h;
+    }
+    case 'cancelamentos':
+      if (cur==='48h') return `<span class="quiet">No fim da marcação:</span><br>“Podes desmarcar ou mudar de dia até 48 horas antes. Depois disso, fala connosco.”`;
+      if (cur==='depois') return '<span class="quiet">Fica anotado para falarmos.</span>';
+      return '<span class="quiet">Sem regra escrita.</span>';
+  }
+  return '';
+}
+
+/* curvas de nível, a lembrar a Serra */
+function drawContours(){
+  const svg = $('#contours'); if(!svg) return;
+  let out='';
+  for(let k=1;k<=13;k++){
+    const r=k*17, pts=[];
+    for(let a=0;a<=Math.PI*2+.01;a+=Math.PI/48){
+      const rr = r*(1+.16*Math.sin(3*a+k*.35)+.07*Math.sin(5*a+1.3)+.04*Math.cos(7*a+k));
+      pts.push([300+rr*Math.cos(a)*1.15, 210+rr*Math.sin(a)*.9]);
+    }
+    const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';
+    out+=`<path d="${d}" class="${k===4?'hi':''}"/>`;
+  }
+  svg.innerHTML=out;
+  svg.querySelectorAll('path').forEach((p,i)=>{p.style.setProperty('--len',Math.ceil(p.getTotalLength()));p.style.animationDelay=(i*60)+'ms';});
+  S.drawn=true;
+}
+
+/* ---------- render e eventos ---------- */
+function render(){
+  const st = STEPS[S.step];
+  $('#app').innerHTML = V[st.id](st);
+  renderToc();
+  $('#back').style.visibility = S.step===0 ? 'hidden' : 'visible';
+  const nx = $('#next');
+  nx.textContent = st.id==='intro' ? 'Começar' : st.id==='resumo' ? 'Recomeçar' : 'Seguinte';
+  nx.classList.toggle('hide', st.id==='reserva');
+  if (st.id==='intro') drawContours();
+}
+function go(to){
+  S.step = Math.max(0,Math.min(STEPS.length-1,to));
+  if (STEPS[S.step].id==='reserva' && S.booked) S.step += 1;
+  render(); window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const t = e.target.closest('button'); if(!t || t.disabled) return;
+  const d = t.dataset, st = STEPS[S.step];
+  if (d.go!==undefined){ const i=+d.go; S.step=i; if(STEPS[i].id==='reserva'&&S.booked) S.step=i+1; render(); window.scrollTo(0,0); return; }
+  if (t.id==='next'){ if(st.id==='resumo'){ location.reload(); return; } go(S.step+1); return; }
+  if (t.id==='back'){ let i=S.step-1; if(STEPS[i]&&STEPS[i].id==='reserva'&&S.booked) i--; S.step=Math.max(0,i); render(); window.scrollTo(0,0); return; }
+  if (d.pack){ S.pack=d.pack; }
+  else if (d.pl){ S.players=Math.max(8,Math.min(maxPlayers(),S.players+ +d.pl)); }
+  else if (d.group){ S.group=d.group; }
+  else if (d.cal){ let m=S.calMonth+ +d.cal,y=S.calYear; if(m>11){m=0;y++} if(m<0){m=11;y--} S.calMonth=m;S.calYear=y; }
+  else if (d.day){ S.date=d.day; S.time=null; }
+  else if (d.time){ S.time=d.time; }
+  else if (t.id==='doBook'){ S.booked=true; go(S.step+1); return; }
+  else if (d.rain){ S.rain.push(d.rain); }
+  else if (d.wk){ const w=S.week[d.wk]; S.week[d.wk] = w.includes(d.slot) ? w.filter(x=>x!==d.slot) : [...w,d.slot]; }
+  else if (d.close){
+    const shut = S.closed.includes(d.close) || S.rain.includes(d.close);
+    if (shut){ S.closed=S.closed.filter(x=>x!==d.close); S.rain=S.rain.filter(x=>x!==d.close); }
+    else S.closed.push(d.close);
+  }
+  else if (d.box){ S.boxes=Math.max(0,S.boxes+ +d.box); }
+  else if (d.eq){ const q=S.eq[d.eq]; q.ok=Math.max(0,Math.min(q.total,q.ok+ +d.d)); }
+  else if (d.opt){
+    const m = st.mod;
+    if (m.multi){
+      let c = S.choices[m.key]||[];
+      if (d.opt==='nada') c = c.includes('nada')?[]:['nada'];
+      else { c=c.filter(x=>x!=='nada'); c=c.includes(d.opt)?c.filter(x=>x!==d.opt):[...c,d.opt]; }
+      S.choices[m.key]=c;
+    } else S.choices[m.key]=d.opt;
+  }
+  else if (t.id==='copy'){ copySummary(t); return; }
+  else if (t.id==='print'){ window.print(); return; }
+  else return;
+  // manter a posição ao re-renderizar dentro do mesmo passo
+  const y = window.scrollY; render(); window.scrollTo(0,y);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if (t.id==='name') S.name=t.value;
+  if (t.id==='phone') S.phone=t.value;
+  if (t.id==='bigNote') S.bigNote=t.value;
+  if (t.dataset.note) S.notes[t.dataset.note]=t.value;
+});
+function copySummary(btn){
+  const strip = s=>s.replace(/<[^>]+>/g,'');
+  const lines = ['Strikeout Paintball: resumo','',
+    'O que propomos:','- Marcações pelo site, com calendário próprio','- Agenda no telemóvel, com fecho de dias por chuva','- Horários e dias fechados que mudas quando quiseres','- Controlo de bolas e material','',
+    'Opções:', ...MODULES.map(m=>'- '+m.title+': '+strip(choiceText(m))+(S.notes[m.key]?' ("'+S.notes[m.key]+'")':'')),
+    ...(S.bigNote?['','O que te faz perder mais tempo: "'+S.bigNote+'"']:[])];
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>{btn.textContent='Copiado'; setTimeout(()=>btn.textContent='Copiar resumo',1800);});
+}
+render();
+</script>
+</body>
+</html>
